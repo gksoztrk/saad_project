@@ -1,0 +1,17 @@
+/*********************************************
+ * OPL 12.6.2.0 Data
+ * Author: lgrrf_000
+ * Creation Date: 5 Mar 2019 at 22:50:07
+ *********************************************/
+
+//Sets:
+Products = {"rings", "earrings"};
+Resources = {"gold", "diamonds"};
+
+//Parameters:
+Consumption = [ [3.0, 1.0],
+				[2.0, 2.0] ];
+Capacity = [131, 180];
+Demand = [100, 150];
+InsideCost = [250, 200];
+OutsideCost = [260, 270];
