@@ -1,0 +1,12 @@
+instance,status,objective,solve_time,gap
+airland1,JobSolveStatus.OPTIMAL_SOLUTION,699.9999998800005,0.016,0.0
+airland2,JobSolveStatus.OPTIMAL_SOLUTION,1479.9999999999982,0.063,0.0
+airland3,JobSolveStatus.OPTIMAL_SOLUTION,820.0,0.062,0.0
+airland4,JobSolveStatus.OPTIMAL_SOLUTION,2519.9999999999677,0.484,0.0
+airland5,JobSolveStatus.OPTIMAL_SOLUTION,3100.0,1.687,0.0
+airland6,JobSolveStatus.OPTIMAL_SOLUTION,24442.0,0.0,0.0
+airland7,JobSolveStatus.OPTIMAL_SOLUTION,1550.0,0.031,0.0
+airland8,JobSolveStatus.OPTIMAL_SOLUTION,1949.9999999802992,0.266,0.0
+airland9,Infeasible,N/A,0,N/A
+airland10,Infeasible,N/A,0,N/A
+airland11,Infeasible,N/A,0,N/A

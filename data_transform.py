@@ -46,7 +46,8 @@ def convert_to_dat(input_file, output_file):
         f.write("];\n")
 
 if __name__ == "__main__":
-    for i in range(1,8):
+    for i in range(1,14):
         input_filename = f"data/airland{i}.txt"
-        output_filename = f"data_dat/airland{i}.dat"
+        #output_filename = f"SAAD/airland{i}.dat" # For dat
+        output_filename = f"data_dat/airland{i}.py" # For py
         convert_to_dat(input_filename, output_filename)
