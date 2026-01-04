@@ -1,6 +1,6 @@
 import csv
 from mip import mip_model
-from cp import cp_model
+from cp import cp_basic_model, cp_complex_model
 
 def run_and_save_experiments(instances, output_file="results/mip_results.csv"):
     results_list = []
@@ -9,7 +9,7 @@ def run_and_save_experiments(instances, output_file="results/mip_results.csv"):
     print("-" * 65)
 
     for name in instances:
-        for model in [mip_model, cp_model]:
+        for model in [mip_model, cp_basic_model, cp_complex_model]:
             print(f"Running {model.__name__} on {name}...")
             res = model(name)
 
@@ -37,6 +37,7 @@ def run_and_save_experiments(instances, output_file="results/mip_results.csv"):
                     "gap": gap
                 }
             
+            row["model"] = model.__name__
             results_list.append(row)
             
             # Print progress to console
@@ -54,5 +55,5 @@ def run_and_save_experiments(instances, output_file="results/mip_results.csv"):
     print(f"\nResults successfully saved to {output_file}")
 
 if __name__ == "__main__":
-    test_instances = [f"airland{i}" for i in range(1, 14)]
+    test_instances = [f"airland{i}" for i in range(4, 5)]
     run_and_save_experiments(test_instances)

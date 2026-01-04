@@ -16,7 +16,49 @@ def load_data(instance_name):
         data.S
     )
 
-def cp_model(airland_instance):
+def cp_basic_model(airland_instance):
+    # 1. Carregar dados
+    module_path = f"data_dat.{airland_instance}"
+    data = importlib.import_module(module_path)
+    Planes = range(data.num_planes)
+
+    mdl = CpoModel(name=f"CP_Basic_{airland_instance}")
+
+    # 2. Variáveis de Decisão (Inteiras Simples)
+    # x[i] é o tempo de aterragem, limitado por E[i] e L[i]
+    x = {i: mdl.integer_var(min=data.E[i], max=data.L[i], name=f"x_{i}") for i in Planes}
+
+    # 3. Restrições de Separação (Lógica "OR" básica)
+    for i in Planes:
+        for j in Planes:
+            if i < j:
+                # Ou o avião i aterra antes de j, ou j antes de i
+                # Note que no CP não precisamos de Big-M nem de variáveis binárias z_ij
+                mdl.add((x[j] >= x[i] + data.S[i][j]) | (x[i] >= x[j] + data.S[j][i]))
+
+    # 4. Objetivo (Cálculo direto com max)
+    total_cost = mdl.sum(
+        data.c_early[i] * mdl.max(0, data.T[i] - x[i]) + 
+        data.c_late[i] * mdl.max(0, x[i] - data.T[i]) 
+        for i in Planes
+    )
+
+    mdl.minimize(total_cost)
+
+    # 5. Resolver
+    msol = mdl.solve(log_output=True)
+    
+    if msol:
+        return {
+            "instance": airland_instance,
+            "status": msol.get_solve_status(),
+            "objective": msol.get_objective_values()[0], # CP objectives return a tuple
+            "solve_time": msol.get_solve_time(),
+            "gap": "N/A", # CP usually doesn't provide a linear gap like MIP
+        }
+    return None
+
+def cp_complex_model(airland_instance):
     # 1. Load Data
     num_planes, freeze_time, E, T, L, c_early, c_late, S = load_data(airland_instance)
 
@@ -69,7 +111,7 @@ def cp_model(airland_instance):
 
     # 7. Solve
     # We use a time limit to ensure it doesn't run forever on hard instances
-    msol = mdl.solve(log_output=True, TimeLimit=60)
+    msol = mdl.solve(log_output=True)
 
     # 8. Return Results formatted for your comparison report
     if msol:
@@ -92,6 +134,5 @@ def cp_model(airland_instance):
             "solve_time": 0
         }
 
-# Example Usage:
-results = cp_model("airland1")
-print(results)
+#res = cp_basic_model("airland1")
+#print(res)
