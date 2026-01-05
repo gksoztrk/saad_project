@@ -47,19 +47,25 @@ def mip_model(airland_instance):
                 mdl.add_constraint(x[i] >= x[j] + S[j][i] - M * (1 - z[j, i]))
 
     # Solve
-    solution = mdl.solve(log_output=False) # Set to True for debugging
+    solution = mdl.solve(log_output=False, TimeLimit=60) # Set to True for debugging
 
     if solution:
-        # Extract metrics for comparison report
-        res = {
-            "instance": airland_instance,
-            "status": mdl.get_solve_status(),
-            "objective": solution.objective_value,
-            "solve_time": mdl.solve_details.time,
-            "gap": mdl.solve_details.mip_relative_gap,
-            "landing_times": [solution[x[i]] for i in Planes]
-        }
-        return res
+        solution = mdl.solve(log_output=False)
+        details = mdl.solve_details
+
+        if solution:
+            return {
+                "instance": airland_instance,
+                "status": details.status,
+                "objective": solution.objective_value,
+                "solve_time": details.time,
+                "gap": details.mip_relative_gap,
+                "nodes": details.nb_nodes_processed,
+                "iterations": details.nb_iterations,
+                "variables": mdl.number_of_variables,
+                "constraints": mdl.number_of_constraints,
+                "is_optimal": (details.status == "integer optimal, tolerance" or details.status == "optimal")
+         }
     else:
         return {"instance": airland_instance, "status": "Infeasible"}
 

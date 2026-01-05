@@ -2,46 +2,45 @@ import csv
 from mip import mip_model
 from cp import cp_basic_model, cp_complex_model
 
-def run_and_save_experiments(instances, output_file="results/mip_results.csv"):
+
+def run_and_save_experiments(instances, output_file="results/comparison_results.csv"):
     results_list = []
-
-    print(f"{'Instance':<15} | {'Status':<12} | {'Objective':<12} | {'Time (s)':<10} | {'Gap (%)':<8}")
-    print("-" * 65)
-
+    
+    models = [mip_model, cp_basic_model, cp_complex_model]
     for name in instances:
-        for model in [mip_model, cp_basic_model, cp_complex_model]:
-            print(f"Running {model.__name__} on {name}...")
-            res = model(name)
-
-            gap = res.get("gap", None)
-            if gap == "N/A":
-                gap = 0
-            elif gap is not None:
-                gap = round(gap * 100, 2)  # Convert to percentage
-
-
-            if res["status"] == "Infeasible" or "objective" not in res:
+        for model_func in models:
+            try:
+                # Executar o modelo
+                res = model_func(name)
+                
+                # Criar linha com valores base para garantir consistência no CSV
                 row = {
                     "instance": name,
-                    "status": res.get("status", "Failed"),
-                    "objective": "N/A",
-                    "solve_time": res.get("solve_time", 0),
-                    "gap": "N/A"
+                    "model": model_func.__name__,
+                    "status": res.get("status", "Unknown"),
+                    "objective": res.get("objective", "N/A"),
+                    "solve_time": round(res.get("solve_time", 0), 4),
+                    # Métricas de MIP
+                    "gap_pct": round(res.get("gap", 0) * 100, 2) if isinstance(res.get("gap"), (int, float)) else "N/A",
+                    "nodes": res.get("nodes", "N/A"),
+                    "iterations": res.get("iterations", "N/A"),
+                    # Métricas de CP
+                    "choices": res.get("choices", "N/A"),
+                    "failures": res.get("failures", "N/A"),
+                    "branches": res.get("branches", "N/A"),
+                    # Métricas comuns
+                    "variables": res.get("variables", "N/A"),
+                    "constraints": res.get("constraints", "N/A"),
+                    "is_optimal": res.get("is_optimal", False)
                 }
-            else:
-                row = {
-                    "instance": res["instance"],
-                    "status": res["status"],
-                    "objective": res["objective"],
-                    "solve_time": round(res["solve_time"], 4),
-                    "gap": gap
-                }
+
+                results_list.append(row)
+                
+                # Print resumido na consola
+                print(f"{name:<12} | {row['model']:<16} | {str(row['status']):<12} | {str(row['objective']):<10} | {row['solve_time']:<8}")
             
-            row["model"] = model.__name__
-            results_list.append(row)
-            
-            # Print progress to console
-            print(f"{row['instance']:<15} | {str(row['status']):<12} | {row['objective']:<12} | {row['solve_time']:<10} | {row['gap']:<8}")
+            except Exception as e:
+                print(f"Erro ao executar {model_func.__name__} em {name}: {e}")
 
         
 
@@ -55,5 +54,5 @@ def run_and_save_experiments(instances, output_file="results/mip_results.csv"):
     print(f"\nResults successfully saved to {output_file}")
 
 if __name__ == "__main__":
-    test_instances = [f"airland{i}" for i in range(4, 5)]
+    test_instances = [f"airland{i}" for i in range(1, 6)]
     run_and_save_experiments(test_instances)

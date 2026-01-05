@@ -16,6 +16,23 @@ def load_data(instance_name):
         data.S
     )
 
+def extract_cp_metrics(msol, airland_instance):
+    infos = msol.get_solver_infos()
+    return {
+        "instance": airland_instance,
+        "status": msol.get_solve_status(),
+        "objective": msol.get_objective_values()[0],
+        "solve_time": msol.get_solve_time(),
+        "choices": infos.get("NumberOfChoices", 0),
+        "failures": infos.get("NumberOfFails", 0),
+        "branches": infos.get("NumberOfBranches", 0),
+        "memory_usage": infos.get("MemoryUsage", 0),
+        "constraints": infos.get("NumberOfConstraints", 0),
+        "variables": infos.get("NumberOfVariables", 0),
+        "is_optimal": msol.is_solution_optimal()
+    }
+
+    
 def cp_basic_model(airland_instance):
     # 1. Carregar dados
     module_path = f"data_dat.{airland_instance}"
@@ -46,16 +63,10 @@ def cp_basic_model(airland_instance):
     mdl.minimize(total_cost)
 
     # 5. Resolver
-    msol = mdl.solve(log_output=True)
+    msol = mdl.solve(TimeLimit=300,log_output=True)
     
     if msol:
-        return {
-            "instance": airland_instance,
-            "status": msol.get_solve_status(),
-            "objective": msol.get_objective_values()[0], # CP objectives return a tuple
-            "solve_time": msol.get_solve_time(),
-            "gap": "N/A", # CP usually doesn't provide a linear gap like MIP
-        }
+        return extract_cp_metrics(msol, airland_instance)
     return None
 
 def cp_complex_model(airland_instance):
@@ -111,21 +122,11 @@ def cp_complex_model(airland_instance):
 
     # 7. Solve
     # We use a time limit to ensure it doesn't run forever on hard instances
-    msol = mdl.solve(log_output=True)
+    msol = mdl.solve(TimeLimit=600, log_output=True)
 
     # 8. Return Results formatted for your comparison report
-    if msol:
-        # Extract landing times from the intervals
-        landing_times = [msol.get_var_solution(landing_ops[i]).start for i in range(num_planes)]
-        
-        return {
-            "instance": airland_instance,
-            "status": msol.get_solve_status(),
-            "objective": msol.get_objective_values()[0], # CP objectives return a tuple
-            "solve_time": msol.get_solve_time(),
-            "gap": "N/A", # CP usually doesn't provide a linear gap like MIP
-            "landing_times": landing_times
-        }
+    if msol:   
+        return extract_cp_metrics(msol, airland_instance)
     else:
         return {
             "instance": airland_instance, 

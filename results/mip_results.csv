@@ -1,4 +1,0 @@
-instance,status,objective,solve_time,gap,model
-airland3,JobSolveStatus.OPTIMAL_SOLUTION,820.0,0.047,0.0,mip_model
-airland3,Optimal,820,0.212,0,cp_basic_model
-airland3,Optimal,820,0.339,0,cp_complex_model

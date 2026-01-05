@@ -1,0 +1,10 @@
+instance,model,status,objective,solve_time,gap_pct,nodes,iterations,choices,failures,branches,variables,constraints,is_optimal
+airland1,mip_model,integer optimal solution,699.9999998800005,0.0,0.0,0,55,N/A,N/A,N/A,120,165,False
+airland1,cp_basic_model,Optimal,700,0.078,N/A,N/A,N/A,0,68513,141273,10,45,True
+airland1,cp_complex_model,Optimal,700,0.154,N/A,N/A,N/A,0,85873,265898,11,1,True
+airland2,mip_model,integer optimal solution,1479.9999999999982,0.0,0.0,1160,2795,N/A,N/A,N/A,255,360,False
+airland2,cp_basic_model,Optimal,1480,1.191,N/A,N/A,N/A,0,957592,1951239,15,105,True
+airland2,cp_complex_model,Optimal,1480,0.383,N/A,N/A,N/A,0,194620,663810,16,1,True
+airland3,mip_model,integer optimal solution,820.0,0.0,0.0,17,209,N/A,N/A,N/A,440,630,False
+airland3,cp_basic_model,Optimal,820,0.216,N/A,N/A,N/A,0,139002,287854,20,190,True
+airland3,cp_complex_model,Optimal,820,0.349,N/A,N/A,N/A,0,162180,516674,21,1,True
