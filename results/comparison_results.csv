@@ -1,16 +1,13 @@
 instance,model,status,objective,solve_time,gap_pct,nodes,iterations,choices,failures,branches,variables,constraints,is_optimal
-airland1,mip_model,integer optimal solution,699.9999998800005,0.0,0.0,0,55,N/A,N/A,N/A,120,165,False
-airland1,cp_basic_model,Optimal,700,0.078,N/A,N/A,N/A,0,68513,141273,10,45,True
-airland1,cp_complex_model,Optimal,700,0.151,N/A,N/A,N/A,0,85873,265898,11,1,True
-airland2,mip_model,integer optimal solution,1479.9999999999982,0.0,0.0,1160,2795,N/A,N/A,N/A,255,360,False
-airland2,cp_basic_model,Optimal,1480,1.176,N/A,N/A,N/A,0,957592,1951239,15,105,True
-airland2,cp_complex_model,Optimal,1480,0.405,N/A,N/A,N/A,0,194620,663810,16,1,True
-airland3,mip_model,integer optimal solution,820.0,0.0,0.0,17,209,N/A,N/A,N/A,440,630,False
-airland3,cp_basic_model,Optimal,820,0.215,N/A,N/A,N/A,0,139002,287854,20,190,True
-airland3,cp_complex_model,Optimal,820,0.352,N/A,N/A,N/A,0,162180,516674,21,1,True
-airland4,mip_model,integer optimal solution,2519.9999999999677,0.0,0.0,11530,56892,N/A,N/A,N/A,440,630,False
-airland4,cp_basic_model,Feasible,2520,300.006,N/A,N/A,N/A,0,224971749,452502265,20,190,False
-airland4,cp_complex_model,Optimal,2520,7.453,N/A,N/A,N/A,0,4162903,15443613,21,1,True
-airland5,mip_model,integer optimal solution,3100.0,0.0,0.0,34733,345117,N/A,N/A,N/A,440,630,False
-airland5,cp_basic_model,Feasible,3100,300.009,N/A,N/A,N/A,0,223216763,449677807,20,190,False
-airland5,cp_complex_model,Optimal,3100,10.721,N/A,N/A,N/A,0,5251285,21176991,21,1,True
+airland6,mip_model,integer optimal solution,24442.0,0.0,0.0,0,0,N/A,N/A,N/A,960,1395,False
+airland6,cp_basic_model,Optimal,24442,0.011,N/A,N/A,N/A,0,0,0,30,435,True
+airland6,cp_complex_model,Optimal,24442,0.014,N/A,N/A,N/A,0,10216,301836,31,1,True
+airland7,mip_model,integer optimal solution,1550.0,0.0,0.0,1616,3898,N/A,N/A,N/A,2024,2970,False
+airland7,cp_basic_model,Optimal,1550,18.376,N/A,N/A,N/A,0,13833819,28313289,44,946,True
+airland7,cp_complex_model,Optimal,1550,0.671,N/A,N/A,N/A,0,290859,1224729,45,1,True
+airland8,mip_model,integer optimal solution,1949.9999999802992,0.0,0.0,1740,6562,N/A,N/A,N/A,2600,3825,False
+airland8,cp_basic_model,Feasible,1950,300.004,N/A,N/A,N/A,0,94610602,194654551,50,1225,False
+airland8,cp_complex_model,Feasible,1950,600.025,N/A,N/A,N/A,0,184794986,437021740,51,1,False
+airland9,mip_model,Infeasible,N/A,0,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,False
+airland9,cp_basic_model,Feasible,6118.030000000004,300.028,N/A,N/A,N/A,0,17545252,39147012,100,4950,False
+airland9,cp_complex_model,Feasible,5719.1300000000065,600.038,N/A,N/A,N/A,0,41956453,100292048,101,1,False

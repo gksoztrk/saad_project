@@ -54,5 +54,5 @@ def run_and_save_experiments(instances, output_file="results/comparison_results.
     print(f"\nResults successfully saved to {output_file}")
 
 if __name__ == "__main__":
-    test_instances = [f"airland{i}" for i in range(1, 6)]
+    test_instances = [f"airland{i}" for i in range(6, 10)]
     run_and_save_experiments(test_instances)
