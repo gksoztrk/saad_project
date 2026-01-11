@@ -148,7 +148,7 @@ def ortools_cp_multiple_model(airland_instance, number_runways, divide_s = False
 
     # --- Solve ---
     solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = 300
+    solver.parameters.max_time_in_seconds = 60
     # solver.parameters.log_search_progress = True 
     
     status = solver.Solve(model)

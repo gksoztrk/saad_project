@@ -90,7 +90,7 @@ def ortools_mip_single_model(airland_instance):
             solver.Add(x[i] >= x[j] + S[j][i] - M * (1 - z[j, i]))
 
     # Solve
-    #solver.SetTimeLimit(100000)  # 60 seconds in milliseconds
+    solver.SetTimeLimit(100000)  # 60 seconds in milliseconds
     status = solver.Solve()
 
     if status == pywraplp.Solver.OPTIMAL or status == pywraplp.Solver.FEASIBLE:

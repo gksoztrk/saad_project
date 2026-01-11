@@ -6,8 +6,8 @@ import importlib
 # Ensure these files are in the same directory or properly installed
 from mip_ortools import ortools_mip_single_model as mip_model
 from mip_ortools_multiple import ortools_mip_multiple_model as mip_multiple_model
-from cp_ortools import ortools_cp_single_model as cp_model
 from cp_ortools_mutiple import ortools_cp_multiple_model as cp_multiple_model
+from cp_ortools import ortools_cp_single_simple, ortools_cp_single_complex
 
 def run_and_save_experiments(instances, output_file="results/comparison_results.csv"):
     
@@ -30,7 +30,7 @@ def run_and_save_experiments(instances, output_file="results/comparison_results.
             writer = csv.DictWriter(f, fieldnames=fieldnames)
             writer.writeheader()
 
-    models = [mip_model, mip_multiple_model, cp_model, cp_multiple_model]
+    models = [mip_model, ortools_cp_single_simple, ortools_cp_single_complex, mip_multiple_model, cp_multiple_model]
 
     print(f"{'Instance':<10} | {'Model':<20} | {'Runways':<8} | {'s_ver':<6} | {'Status':<10} | {'Obj':<10} | {'Time':<8}")
     print("-" * 95)
@@ -40,7 +40,7 @@ def run_and_save_experiments(instances, output_file="results/comparison_results.
             
             # Determine if this is a single or multiple runway model
             # Assuming the order is [MIP_Single, MIP_Multiple, CP_Single, CP_Multiple]
-            is_multiple = (i == 1 or i == 3) 
+            is_multiple = (i == 3 or i == 4) 
             
             # Reset loop variables for this model/instance pair
             n_runways = 2
@@ -133,6 +133,6 @@ def run_and_save_experiments(instances, output_file="results/comparison_results.
 
 if __name__ == "__main__":
     # Define which instances you want to run
-    test_instances = [f"airland{i}" for i in range(1, 4)]
+    test_instances = [f"airland{i}" for i in range(8, 10)]
     #test_instances = ["airland1"]
     run_and_save_experiments(test_instances)
