@@ -224,15 +224,3 @@ def _apply_search_strategy_complex(model, x, pos, E, T, L, c_early, c_late, Plan
     else:
         raise ValueError(f"Unknown strategy: {strategy_name}")
     
-strategies = [
-        "DEFAULT",
-        "EARLIEST_FIRST",
-        "LATEST_FIRST", 
-        "SMALLEST_WINDOW",
-        "HIGHEST_COST",
-        "TARGET_TIME",
-    ]
-
-for s in strategies:
-    res = ortools_cp_single_complex("airland8", s)
-    print(res)
