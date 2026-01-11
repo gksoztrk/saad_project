@@ -107,6 +107,7 @@ def ortools_model(airland_instance, number_runways):
         solver.Add(x[j] >= x[i] + S[i][j]*r[i, j] + s[i][j]*(1-r[i, j]) - M * (1 - z[i, j]))
 
     # Solve
+    solver.SetTimeLimit(100000)  # 60 seconds in milliseconds
     status = solver.Solve()
 
     if status == pywraplp.Solver.OPTIMAL or status == pywraplp.Solver.FEASIBLE:
@@ -114,11 +115,23 @@ def ortools_model(airland_instance, number_runways):
             "instance": airland_instance,
             "status": "optimal" if status == pywraplp.Solver.OPTIMAL else "feasible",
             "objective": objective.Value(),
-            "solve_time": solver.WallTime(),
+            "solve_time": solver.WallTime(),  # Already in milliseconds
+            "gap": None,  # OR-Tools doesn't directly expose gap for SCIP
+            "nodes": solver.nodes(),
+            "iterations": solver.iterations(),
+            "variables": solver.NumVariables(),
+            "constraints": solver.NumConstraints(),
+            "is_optimal": (status == pywraplp.Solver.OPTIMAL)
         }
     else:
-        return {"instance": airland_instance, "status": "Infeasible", "objective": None}
-
+        status_str = "Infeasible" if status == pywraplp.Solver.INFEASIBLE else "Unknown"
+        return {
+            "instance": airland_instance, 
+            "status": status_str,
+            "objective": None,
+            "solve_time": solver.WallTime(),
+            "is_optimal": False
+        }
 # Test
 results = ortools_model("airland6", 3) # Try with 2 runways
 if results['objective'] is not None:
