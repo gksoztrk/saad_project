@@ -7,30 +7,54 @@ def load_data(instance_name):
     return (data.num_planes, data.freeze_time, data.E, data.T, data.L, data.c_early, data.c_late, data.S)
 
 def extract_cp_sat_metrics(status, solver, model, airland_instance, objective_value, solve_time):
+    """Extrai métricas detalhadas do solver CP-SAT para o CSV"""
+    
     status_str = {
-        cp_model.OPTIMAL: "OPTIMAL",
-        cp_model.FEASIBLE: "FEASIBLE",
-        cp_model.INFEASIBLE: "INFEASIBLE",
-        cp_model.MODEL_INVALID: "MODEL_INVALID",
-        cp_model.UNKNOWN: "UNKNOWN"
+        0: "UNKNOWN",
+        1: "MODEL_INVALID",
+        2: "FEASIBLE",
+        3: "INFEASIBLE",
+        4: "OPTIMAL"
     }.get(status, "UNKNOWN")
     
+    # Nota: CP-SAT usa nomes ligeiramente diferentes para métricas de busca
     return {
         "instance": airland_instance,
         "status": status_str,
-        "objective": objective_value if objective_value is not None else None,
-        "solve_time (ms)": solve_time,
-        "is_optimal": (status == cp_model.OPTIMAL)
+        "objective": objective_value if objective_value is not None else "N/A",
+        "solve_time": solve_time,  # Removido o (ms) para bater com a chave do CSV
+        "is_optimal": (status == cp_model.OPTIMAL),
+        
+        # Métricas de Busca (Search Metrics)
+        "choices": solver.NumBooleans(), # Aproximação para decisões lógicas
+        "failures": solver.NumConflicts(), # Em CP-SAT, conflitos são as falhas
+        "branches": solver.NumBranches(),
+        
+        # Métricas do Modelo (Structure Metrics)
+        "variables": model.Proto().variables.__len__(),
+        "constraints": model.Proto().constraints.__len__(),
+        
+        # Métricas de MIP (Geralmente N/A para CP, mas preenchemos para evitar erros)
+        "gap": 0.0 if status == cp_model.OPTIMAL else "N/A",
+        "nodes": "N/A",
+        "iterations": "N/A"
     }
-
-def cp_model_ortools(airland_instance, number_runways):
+def ortools_cp_multiple_model(airland_instance, number_runways, divide_s = False):
     # Load data
     num_planes, freeze_time, E, T, L, c_early, c_late, S = load_data(airland_instance)
     Planes = range(num_planes)
     Runways = range(number_runways)  
 
     # FIX 1: Separation on different runways is usually 0
-    s = [[0] * num_planes for _ in range(num_planes)]
+    if divide_s:
+        s = []
+        for i in S:
+            carry = []
+            for v in i:
+                carry.append(int(v/number_runways))
+            s.append(carry)
+    else:
+        s = [[0] * num_planes for _ in range(num_planes)]
 
     # Create sets U, V, W
     U = set()  # Uncertain pairs
@@ -136,5 +160,5 @@ def cp_model_ortools(airland_instance, number_runways):
         return extract_cp_sat_metrics(status, solver, model, airland_instance, None, solver.WallTime() * 1000)
 
 # Run Example
-res = cp_model_ortools("airland8", 1) # Test with 2 runways
-print(f"Instance: {res['instance']} | Status: {res['status']} | Cost: {res['objective']}")
+#res = ortools_cp_multiple_model("airland2", 2) # Test with 2 runways
+#print(f"Instance: {res['instance']} | Status: {res['status']} | Cost: {res['objective']}")

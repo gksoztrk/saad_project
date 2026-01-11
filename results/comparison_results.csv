@@ -1,16 +1,31 @@
-instance,model,status,objective,solve_time,gap_pct,nodes,iterations,choices,failures,branches,variables,constraints,is_optimal
-airland1,mip_model,integer optimal solution,699.9999998800005,0.0,0.0,0,55,N/A,N/A,N/A,120,165,False
-airland1,cp_basic_model,Optimal,700,0.078,N/A,N/A,N/A,0,68513,141273,10,45,True
-airland1,cp_complex_model,Optimal,700,0.151,N/A,N/A,N/A,0,85873,265898,11,1,True
-airland2,mip_model,integer optimal solution,1479.9999999999982,0.0,0.0,1160,2795,N/A,N/A,N/A,255,360,False
-airland2,cp_basic_model,Optimal,1480,1.176,N/A,N/A,N/A,0,957592,1951239,15,105,True
-airland2,cp_complex_model,Optimal,1480,0.405,N/A,N/A,N/A,0,194620,663810,16,1,True
-airland3,mip_model,integer optimal solution,820.0,0.0,0.0,17,209,N/A,N/A,N/A,440,630,False
-airland3,cp_basic_model,Optimal,820,0.215,N/A,N/A,N/A,0,139002,287854,20,190,True
-airland3,cp_complex_model,Optimal,820,0.352,N/A,N/A,N/A,0,162180,516674,21,1,True
-airland4,mip_model,integer optimal solution,2519.9999999999677,0.0,0.0,11530,56892,N/A,N/A,N/A,440,630,False
-airland4,cp_basic_model,Feasible,2520,300.006,N/A,N/A,N/A,0,224971749,452502265,20,190,False
-airland4,cp_complex_model,Optimal,2520,7.453,N/A,N/A,N/A,0,4162903,15443613,21,1,True
-airland5,mip_model,integer optimal solution,3100.0,0.0,0.0,34733,345117,N/A,N/A,N/A,440,630,False
-airland5,cp_basic_model,Feasible,3100,300.009,N/A,N/A,N/A,0,223216763,449677807,20,190,False
-airland5,cp_complex_model,Optimal,3100,10.721,N/A,N/A,N/A,0,5251285,21176991,21,1,True
+instance,model,parameters,s_version,status,objective,solve_time,gap_pct,nodes,iterations,choices,failures,branches,variables,constraints,is_optimal
+airland1,ortools_mip_single_model,1,N/A,optimal,700.0,268,N/A,10,944,N/A,N/A,N/A,120,165,True
+airland1,ortools_mip_multiple_model,2,False,optimal,90.0,41,N/A,12,555,N/A,N/A,N/A,230,310,True
+airland1,ortools_mip_multiple_model,2,True,optimal,110.0,87,N/A,1,491,N/A,N/A,N/A,230,310,True
+airland1,ortools_mip_multiple_model,3,False,optimal,0.0,82,N/A,2,360,N/A,N/A,N/A,240,355,True
+airland1,ortools_mip_multiple_model,3,True,optimal,0.0,84,N/A,2,495,N/A,N/A,N/A,240,355,True
+airland1,ortools_cp_single_model,1,N/A,OPTIMAL,700,40.5163,0.0,N/A,N/A,45,0,90,120,145,True
+airland1,ortools_cp_multiple_model,2,False,OPTIMAL,90.0,22.3435,0.0,N/A,N/A,100,0,200,230,380,True
+airland1,ortools_cp_multiple_model,2,True,OPTIMAL,110.0,16.0023,0.0,N/A,N/A,100,0,8,230,380,True
+airland1,ortools_cp_multiple_model,3,False,OPTIMAL,0.0,13.7407,0.0,N/A,N/A,115,0,230,240,425,True
+airland1,ortools_cp_multiple_model,3,True,OPTIMAL,0.0,15.9268,0.0,N/A,N/A,135,27,436,240,425,True
+airland2,ortools_mip_single_model,1,N/A,optimal,1480.0,510,N/A,287,2842,N/A,N/A,N/A,255,360,True
+airland2,ortools_mip_multiple_model,2,False,optimal,210.0,148,N/A,15,2056,N/A,N/A,N/A,495,690,True
+airland2,ortools_mip_multiple_model,2,True,optimal,240.0,491,N/A,7,3010,N/A,N/A,N/A,495,690,True
+airland2,ortools_mip_multiple_model,3,False,optimal,0.0,329,N/A,6,2444,N/A,N/A,N/A,510,795,True
+airland2,ortools_mip_multiple_model,3,True,optimal,100.0,395,N/A,81,2543,N/A,N/A,N/A,510,795,True
+airland2,ortools_cp_single_model,1,N/A,OPTIMAL,1480,181.4264,0.0,N/A,N/A,105,0,74,255,330,True
+airland2,ortools_cp_multiple_model,2,False,OPTIMAL,210.0,25.6323,0.0,N/A,N/A,225,0,242,495,870,True
+airland2,ortools_cp_multiple_model,2,True,OPTIMAL,240.0,37.7794,0.0,N/A,N/A,225,0,174,495,870,True
+airland2,ortools_cp_multiple_model,3,False,OPTIMAL,0.0,30.6123,0.0,N/A,N/A,250,0,112,510,975,True
+airland2,ortools_cp_multiple_model,3,True,OPTIMAL,100.0,31.2857,0.0,N/A,N/A,250,0,44,510,975,True
+airland3,ortools_mip_single_model,1,N/A,optimal,819.9999999999927,224,N/A,4,977,N/A,N/A,N/A,440,630,True
+airland3,ortools_mip_multiple_model,2,False,optimal,60.0,344,N/A,130,4834,N/A,N/A,N/A,860,1220,True
+airland3,ortools_mip_multiple_model,2,True,optimal,270.0,536,N/A,5,5519,N/A,N/A,N/A,860,1220,True
+airland3,ortools_mip_multiple_model,3,False,optimal,0.0,225,N/A,22,1698,N/A,N/A,N/A,880,1410,True
+airland3,ortools_mip_multiple_model,3,True,optimal,50.0,306,N/A,21,2822,N/A,N/A,N/A,880,1410,True
+airland3,ortools_cp_single_model,1,N/A,OPTIMAL,820,81.3985,0.0,N/A,N/A,190,0,0,440,590,True
+airland3,ortools_cp_multiple_model,2,False,OPTIMAL,60.0,40.3605,0.0,N/A,N/A,400,0,302,860,1560,True
+airland3,ortools_cp_multiple_model,2,True,OPTIMAL,270.0,51.2327,0.0,N/A,N/A,400,0,800,860,1560,True
+airland3,ortools_cp_multiple_model,3,False,OPTIMAL,0.0,51.2019,0.0,N/A,N/A,435,0,194,880,1750,True
+airland3,ortools_cp_multiple_model,3,True,OPTIMAL,50.0,42.5344,0.0,N/A,N/A,435,0,870,880,1750,True

@@ -6,15 +6,21 @@ def load_data(instance_name):
     data = importlib.import_module(module_path)
     return (data.num_planes, data.freeze_time, data.E, data.T, data.L, data.c_early, data.c_late, data.S)
 
-def ortools_model(airland_instance, number_runways):
+def ortools_mip_multiple_model(airland_instance, number_runways, divide_s = False):
     # Load data
     num_planes, freeze_time, E, T, L, c_early, c_late, S = load_data(airland_instance)
     Planes = range(num_planes)
     Runways = range(number_runways)
 
-    # FIX 1: Separation on different runways is usually 0
-    # If your specific problem requires a value, change 0 to that value.
-    s = [[0] * num_planes for _ in range(num_planes)]
+    if divide_s:
+        s = []
+        for i in S:
+            carry = []
+            for v in i:
+                carry.append(int(v/number_runways))
+            s.append(carry)
+    else:
+        s = [[0] * num_planes for _ in range(num_planes)]
 
     # Create sets U, V, W
     U = set() # Uncertain order
@@ -133,8 +139,8 @@ def ortools_model(airland_instance, number_runways):
             "is_optimal": False
         }
 # Test
-results = ortools_model("airland6", 3) # Try with 2 runways
-if results['objective'] is not None:
-    print(f"Solved {results['instance']} in {results['solve_time']}ms. Cost: {results['objective']}")
-else:
-    print(f"Failed: {results['status']}")
+#results = ortools_mip_multiple_model("airland6", 3) # Try with 2 runways
+#if results['objective'] is not None:
+#    print(f"Solved {results['instance']} in {results['solve_time']}ms. Cost: {results['objective']}")
+#else:
+#    print(f"Failed: {results['status']}")

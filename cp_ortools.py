@@ -17,24 +17,40 @@ def load_data(instance_name):
     )
 
 def extract_cp_sat_metrics(status, solver, model, airland_instance, objective_value, solve_time):
-    """Extract metrics from CP-SAT solver"""
+    """Extrai métricas detalhadas do solver CP-SAT para o CSV"""
+    
     status_str = {
-        0: "OPTIMAL",
-        1: "FEASIBLE",
-        2: "INFEASIBLE",
-        3: "MODEL_INVALID",
-        4: "UNKNOWN"
+        0: "UNKNOWN",
+        1: "MODEL_INVALID",
+        2: "FEASIBLE",
+        3: "INFEASIBLE",
+        4: "OPTIMAL"
     }.get(status, "UNKNOWN")
     
+    # Nota: CP-SAT usa nomes ligeiramente diferentes para métricas de busca
     return {
         "instance": airland_instance,
         "status": status_str,
-        "objective": objective_value if objective_value is not None else None,
-        "solve_time (ms)": solve_time,
-        "is_optimal": (status == cp_model.OPTIMAL)
+        "objective": objective_value if objective_value is not None else "N/A",
+        "solve_time": solve_time,  # Removido o (ms) para bater com a chave do CSV
+        "is_optimal": (status == cp_model.OPTIMAL),
+        
+        # Métricas de Busca (Search Metrics)
+        "choices": solver.NumBooleans(), # Aproximação para decisões lógicas
+        "failures": solver.NumConflicts(), # Em CP-SAT, conflitos são as falhas
+        "branches": solver.NumBranches(),
+        
+        # Métricas do Modelo (Structure Metrics)
+        "variables": model.Proto().variables.__len__(),
+        "constraints": model.Proto().constraints.__len__(),
+        
+        # Métricas de MIP (Geralmente N/A para CP, mas preenchemos para evitar erros)
+        "gap": 0.0 if status == cp_model.OPTIMAL else "N/A",
+        "nodes": "N/A",
+        "iterations": "N/A"
     }
 
-def cp_model_ortools(airland_instance):
+def ortools_cp_single_model(airland_instance):
     """
     Convert basic CP model using OR-Tools CP-SAT solver.
     Matches the structure and constraints from mip_ortools.py
@@ -129,5 +145,5 @@ def cp_model_ortools(airland_instance):
         return extract_cp_sat_metrics(status, solver, model, airland_instance, None, solver.WallTime() * 1000)
 
 # Run example
-res = cp_model_ortools("airland8")
-print(res)
+#res = ortools_cp_single_model("airland8")
+#print(res)
