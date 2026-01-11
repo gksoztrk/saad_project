@@ -2,7 +2,7 @@ from ortools.sat.python import cp_model
 import importlib
 
 def load_data(instance_name):
-    module_path = f"data_dat.{instance_name}_multiple"
+    module_path = f"data_dat.{instance_name}"
     data = importlib.import_module(module_path)
 
     return (
@@ -13,8 +13,7 @@ def load_data(instance_name):
         data.L,
         data.c_early,
         data.c_late,
-        data.S,
-        data.s
+        data.S
     )
 
 def extract_cp_sat_metrics(status, solver, model, airland_instance, objective_value, solve_time):
@@ -35,16 +34,23 @@ def extract_cp_sat_metrics(status, solver, model, airland_instance, objective_va
         "is_optimal": (status == cp_model.OPTIMAL)
     }
 
-def cp_model_ortools(airland_instance):
+def cp_model_ortools(airland_instance, number_runways):
     """
     Convert basic CP model using OR-Tools CP-SAT solver for multiple runways.
     Matches the structure and constraints from mip_ortools_multiple.py
     Variables: x[i], e[i], l[i], z[i,j], y[i,j] (runway assignment), r[i,j] (same runway)
     """
     # Load data
-    num_planes, freeze_time, E, T, L, c_early, c_late, S, s = load_data(airland_instance)
+    num_planes, freeze_time, E, T, L, c_early, c_late, S = load_data(airland_instance)
     Planes = range(num_planes)
-    Runways = range(3)  # Assuming 3 runways
+    Runways = range(number_runways)  
+
+    s = []
+    for c in S:
+        carry = []
+        for v in c:
+            carry.append(v/number_runways)
+        s.append(carry)
 
     # Create sets U, V, W
     U = set()  # Uncertain pairs (overlap in time windows)
@@ -157,5 +163,5 @@ def cp_model_ortools(airland_instance):
         return extract_cp_sat_metrics(status, solver, model, airland_instance, None, solver.WallTime() * 1000)
 
 # Run example
-res = cp_model_ortools("airland1")
+res = cp_model_ortools("airland2", 1)
 print(res)

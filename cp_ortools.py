@@ -129,5 +129,5 @@ def cp_model_ortools(airland_instance):
         return extract_cp_sat_metrics(status, solver, model, airland_instance, None, solver.WallTime() * 1000)
 
 # Run example
-res = cp_model_ortools("airland1")
+res = cp_model_ortools("airland8")
 print(res)

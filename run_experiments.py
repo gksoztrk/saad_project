@@ -1,6 +1,9 @@
 import csv
-from mip import mip_model
-from cp import cp_basic_model, cp_complex_model
+#from mip import mip_model
+#from cp import cp_basic_model, cp_complex_model
+from mip_ortools import ortools_model as mip_model
+from mip_ortools_multiple import ortools_model as mip_multiple_model
+from cp_ortools import cp_model_ortools as cp_basic_model
 
 
 def run_and_save_experiments(instances, output_file="results/comparison_results.csv"):

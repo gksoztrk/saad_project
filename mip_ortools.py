@@ -116,7 +116,7 @@ def ortools_model(airland_instance):
             "is_optimal": False
         }
 
-results = ortools_model("airland1")
+results = ortools_model("airland8")
 if results['objective'] is not None:
     print(f"Solved {results['instance']} in {results['solve_time']}ms. Cost: {results['objective']}")
 else:
