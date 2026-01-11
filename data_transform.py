@@ -1,5 +1,10 @@
-
 def convert_to_dat(input_file, output_file):
+    import os
+    # Create output directory if it doesn't exist
+    output_dir = os.path.dirname(output_file)
+    if output_dir and not os.path.exists(output_dir):
+        os.makedirs(output_dir)
+    
     with open(input_file, 'r') as f:
         content = f.read().split()
 

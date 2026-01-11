@@ -135,5 +135,5 @@ def cp_complex_model(airland_instance):
             "solve_time": 0
         }
 
-#res = cp_basic_model("airland1")
-#print(res)
+res = cp_complex_model("airland1")
+print(res)
