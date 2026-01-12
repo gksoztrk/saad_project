@@ -17,7 +17,7 @@ def load_data(instance_name):
         data.S
     )
 
-def ortools_model(airland_instance):
+def ortools_mip_single_model(airland_instance):
     # Load data
     num_planes, freeze_time, E, T, L, c_early, c_late, S = load_data(airland_instance)
     Planes = range(num_planes)
@@ -90,7 +90,7 @@ def ortools_model(airland_instance):
             solver.Add(x[i] >= x[j] + S[j][i] - M * (1 - z[j, i]))
 
     # Solve
-    #solver.SetTimeLimit(100000)  # 60 seconds in milliseconds
+    solver.SetTimeLimit(60_000)
     status = solver.Solve()
 
     if status == pywraplp.Solver.OPTIMAL or status == pywraplp.Solver.FEASIBLE:
@@ -116,8 +116,8 @@ def ortools_model(airland_instance):
             "is_optimal": False
         }
 
-results = ortools_model("airland1")
-if results['objective'] is not None:
-    print(f"Solved {results['instance']} in {results['solve_time']}ms. Cost: {results['objective']}")
-else:
-    print(f"Failed to solve {results['instance']}: {results['status']} (Time: {results['solve_time']}ms)")
+#results = ortools_mip_single_model("airland8")
+#if results['objective'] is not None:
+#    print(f"Solved {results['instance']} in {results['solve_time']}ms. Cost: {results['objective']}")
+#else:
+#    print(f"Failed to solve {results['instance']}: {results['status']} (Time: {results['solve_time']}ms)")

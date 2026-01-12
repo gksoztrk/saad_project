@@ -1,61 +1,58 @@
-
 import importlib
 from ortools.linear_solver import pywraplp
 
 def load_data(instance_name):
-    module_path = f"data_dat.{instance_name}_multiple"
+    module_path = f"data_dat.{instance_name}"
     data = importlib.import_module(module_path)
+    return (data.num_planes, data.freeze_time, data.E, data.T, data.L, data.c_early, data.c_late, data.S)
 
-    return (
-        data.num_planes,
-        data.freeze_time,
-        data.E,
-        data.T,
-        data.L,
-        data.c_early,
-        data.c_late,
-        data.S,
-        data.s
-    )
-
-def ortools_model(airland_instance):
+def ortools_mip_multiple_model(airland_instance, number_runways, divide_s = False):
     # Load data
-    num_planes, freeze_time, E, T, L, c_early, c_late, S, s = load_data(airland_instance)
+    num_planes, freeze_time, E, T, L, c_early, c_late, S = load_data(airland_instance)
     Planes = range(num_planes)
-    Runways = range(3)  # Assuming 3 runways for this example
+    Runways = range(number_runways)
+
+    if divide_s:
+        s = []
+        for i in S:
+            carry = []
+            for v in i:
+                carry.append(int(v/number_runways))
+            s.append(carry)
+    else:
+        s = [[0] * num_planes for _ in range(num_planes)]
 
     # Create sets U, V, W
-    U = set()  # Uncertain pairs (overlap in time windows)
-    V = set()  # Pairs where i definitely before j, but separation constraint needed
-    W = set()  # Pairs where i definitely before j, and separation automatically satisfied
-    
+    U = set() # Uncertain order
+    V = set() # Fixed order (i before j), but separation needs checking
+    W = set() # Fixed order, separation automatically satisfied by time windows
+
     for i in Planes:
         for j in Planes:
             if i != j:
-                # If L[i] + S[i][j] <= E[j], then i lands before j with separation satisfied
                 if L[i] + S[i][j] <= E[j]:
                     W.add((i, j))
-                # If L[i] < E[j] but separation constraint is needed
                 elif L[i] < E[j]:
                     V.add((i, j))
-                # Otherwise, uncertain
                 else:
                     U.add((i, j))
 
-    # Create solver
     solver = pywraplp.Solver.CreateSolver('SCIP')
     if not solver:
         return {"instance": airland_instance, "status": "Solver not available"}
 
     # Variables
-    # TODO test if changing x to continuous improves performance: DONE
-    x = {i: solver.NumVar(0, solver.infinity(), f"x_{i}") for i in Planes}
+    x = {i: solver.NumVar(E[i], L[i], f"x_{i}") for i in Planes} # Bound variables immediately
     e = {i: solver.NumVar(0, solver.infinity(), f"e_{i}") for i in Planes}
     l = {i: solver.NumVar(0, solver.infinity(), f"l_{i}") for i in Planes}
+    
+    # z[i,j] = 1 if i lands before j
     z = {(i, j): solver.BoolVar(f"z_{i}_{j}") for i in Planes for j in Planes if i != j}
-    # if plane i lands on runway j
+    
+    # y[i,k] = 1 if plane i lands on runway k
     y = {(i, j): solver.BoolVar(f"y_{i}_{j}") for i in Planes for j in Runways}
-    # if planes i and j land on the same runway
+    
+    # r[i,j] = 1 if i and j land on the SAME runway
     r = {(i, j): solver.BoolVar(f"r_{i}_{j}") for i in Planes for j in Planes if i != j}
 
     # Objective
@@ -67,47 +64,56 @@ def ortools_model(airland_instance):
 
     # Constraints
     for i in Planes:
-        solver.Add(x[i] >= E[i])
+        # Time Windows (redundant if set in NumVar, but good for safety)
+        solver.Add(x[i] >= E[i]) 
         solver.Add(x[i] <= L[i])
-        # TODO test if adding equations 14, 15, 16 and 17 of the paper improves performance: DONE
-        # solver.Add(e[i] >= T[i] - x[i]) #14
-        # solver.Add(e[i] <= T[i] - E[i]) #15
-        # solver.Add(l[i] >= x[i] - T[i]) #16
-        # solver.Add(l[i] <= L[i] - T[i]) #17
+        
+        # Deviation costs
         solver.Add(x[i] == T[i] - e[i] + l[i])
-        # Each plane must land on exactly one runway
-        solver.Add(sum(y[i, j] for j in Runways) == 1)
+        
+        # Runway assignment (exactly one)
+        solver.Add(sum(y[i, k] for k in Runways) == 1)
 
+    # Logic for r[i,j] (Same Runway) and z[i,j] (Order)
     for i in Planes:
         for j in Planes:
             if i < j:
+                # Order variables
                 solver.Add(z[i, j] + z[j, i] == 1)
+                
+                # Same runway logic: r[i,j] == r[j,i]
                 solver.Add(r[i, j] - r[j, i] == 0)
 
-    
-    # Fix z[i,j] = 1 for pairs in V or W (pairs where i definitely lands before j)
+                # Link r[i,j] to y[i,k] and y[j,k]
+                # If both on runway k, then r[i,j] must be 1.
+                # Since we minimize, the solver prefers r=0, so we only need the lower bound.
+                for k in Runways:
+                    solver.Add(r[i, j] >= y[i, k] + y[j, k] - 1)
+
+    # FIX 2: Handle V correctly
+    # Combine V and W to fix z variables
     for i, j in V.union(W):
         solver.Add(z[i, j] == 1)
 
-    # Add separation constraint for pairs in V
-    for i, j in V:
-        solver.Add(x[i] + S[i][j] <= x[j])
-
-    for i, j in U:
-        if i < j:
-            M = L[i]-E[j]+max(S[i][j], s[i][j])
-            solver.Add(x[j] >= x[i] + S[i][j]*r[i, j] + s[i][j]*(1-r[i, j]) - M * (1 - z[i, j]))
-            M = L[j]-E[i]+max(S[j][i], s[j][i])
-            solver.Add(x[i] >= x[j] + S[j][i]*r[j, i] + s[j][i]*(1-r[j, i]) - M * (1 - z[j, i]))
+    # Separation Constraints
+    # We apply this to U AND V. 
+    # W is skipped because time windows (L[i] + S[i][j] <= E[j]) guarantee separation even on same runway.
     
-    for i in Planes:
-        for j in Planes:
-            for k in Runways:
-                if i < j:
-                    solver.Add(r[i, j] >= y[i, k] + y[j, k] - 1)
+    for i, j in U.union(V): 
+        # Calculate Big M
+        # The tightest M is L[i] - E[j] + MaxSeparation
+        M = L[i] - E[j] + S[i][j] 
+        
+        # Logic: 
+        # If z[i,j]=1 (i before j):
+        #   If same runway (r=1): x[j] >= x[i] + S[i][j]
+        #   If diff runway (r=0): x[j] >= x[i] + s[i][j]
+        # If z[i,j]=0 (j before i): constraint relaxed by M
+        
+        solver.Add(x[j] >= x[i] + S[i][j]*r[i, j] + s[i][j]*(1-r[i, j]) - M * (1 - z[i, j]))
 
     # Solve
-    #solver.SetTimeLimit(100000)  # 60 seconds in milliseconds
+    solver.SetTimeLimit(60_000)
     status = solver.Solve()
 
     if status == pywraplp.Solver.OPTIMAL or status == pywraplp.Solver.FEASIBLE:
@@ -132,9 +138,9 @@ def ortools_model(airland_instance):
             "solve_time": solver.WallTime(),
             "is_optimal": False
         }
-
-results = ortools_model("airland1")
-if results['objective'] is not None:
-    print(f"Solved {results['instance']} in {results['solve_time']}ms. Cost: {results['objective']}")
-else:
-    print(f"Failed to solve {results['instance']}: {results['status']} (Time: {results['solve_time']}ms)")
+# Test
+#results = ortools_mip_multiple_model("airland6", 3) # Try with 2 runways
+#if results['objective'] is not None:
+#    print(f"Solved {results['instance']} in {results['solve_time']}ms. Cost: {results['objective']}")
+#else:
+#    print(f"Failed: {results['status']}")

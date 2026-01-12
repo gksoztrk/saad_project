@@ -17,117 +17,210 @@ def load_data(instance_name):
     )
 
 def extract_cp_sat_metrics(status, solver, model, airland_instance, objective_value, solve_time):
-    """Extract metrics from CP-SAT solver"""
+    """Extrai métricas detalhadas do solver CP-SAT para o CSV"""
+    
     status_str = {
-        0: "OPTIMAL",
-        1: "FEASIBLE",
-        2: "INFEASIBLE",
-        3: "MODEL_INVALID",
-        4: "UNKNOWN"
+        0: "UNKNOWN",
+        1: "MODEL_INVALID",
+        2: "FEASIBLE",
+        3: "INFEASIBLE",
+        4: "OPTIMAL"
     }.get(status, "UNKNOWN")
     
+    # Nota: CP-SAT usa nomes ligeiramente diferentes para métricas de busca
     return {
         "instance": airland_instance,
         "status": status_str,
-        "objective": objective_value if objective_value is not None else None,
-        "solve_time (ms)": solve_time,
-        "is_optimal": (status == cp_model.OPTIMAL)
+        "objective": objective_value if objective_value is not None else "N/A",
+        "solve_time": solve_time,  # Removido o (ms) para bater com a chave do CSV
+        "is_optimal": (status == cp_model.OPTIMAL),
+        
+        # Métricas de Busca (Search Metrics)
+        "choices": solver.NumBooleans(), # Aproximação para decisões lógicas
+        "failures": solver.NumConflicts(), # Em CP-SAT, conflitos são as falhas
+        "branches": solver.NumBranches(),
+        
+        # Métricas do Modelo (Structure Metrics)
+        "variables": model.Proto().variables.__len__(),
+        "constraints": model.Proto().constraints.__len__(),
+        
+        # Métricas de MIP (Geralmente N/A para CP, mas preenchemos para evitar erros)
+        "gap": 0.0 if status == cp_model.OPTIMAL else "N/A",
+        "nodes": "N/A",
+        "iterations": "N/A"
     }
 
-def cp_model_ortools(airland_instance):
+def ortools_cp_single_simple(airland_instance):
     """
-    Convert basic CP model using OR-Tools CP-SAT solver.
-    Matches the structure and constraints from mip_ortools.py
-    Variables: x[i] = landing time, e[i] = early penalty, l[i] = late penalty, z[i,j] = ordering
+    MODEL 1: SIMPLE - Using basic/elementary constraints
+    
+    Approach:
+    - Binary precedence variables z[i,j] for each pair
+    - Elementary linear constraints for separation
+    - Direct encoding, no global constraints
     """
-    # Load data
     num_planes, freeze_time, E, T, L, c_early, c_late, S = load_data(airland_instance)
     Planes = range(num_planes)
-
-    # Create sets U, V, W (same as in mip_ortools.py)
-    U = set()  # Uncertain pairs (overlap in time windows)
-    V = set()  # Pairs where i definitely before j, but separation constraint needed
-    W = set()  # Pairs where i definitely before j, and separation automatically satisfied
-    
-    for i in Planes:
-        for j in Planes:
-            if i != j:
-                # If L[i] + S[i][j] <= E[j], then i lands before j with separation satisfied
-                if L[i] + S[i][j] <= E[j]:
-                    W.add((i, j))
-                # If L[i] < E[j] but separation constraint is needed
-                elif L[i] < E[j]:
-                    V.add((i, j))
-                # Otherwise, uncertain
-                else:
-                    U.add((i, j))
-
-    # Create model
     model = cp_model.CpModel()
 
-    # Decision variables: landing times x[i] with domain [E[i], L[i]]
+    # Variables
     x = {i: model.NewIntVar(int(E[i]), int(L[i]), f"x_{i}") for i in Planes}
-    
-    # Early and late penalty variables
     e = {i: model.NewIntVar(0, int(T[i] - E[i]) + 1, f"e_{i}") for i in Planes}
     l = {i: model.NewIntVar(0, int(L[i] - T[i]) + 1, f"l_{i}") for i in Planes}
-    
-    # Binary ordering variables z[i,j] = 1 if plane i lands before j
     z = {(i, j): model.NewBoolVar(f"z_{i}_{j}") for i in Planes for j in Planes if i != j}
 
-    # Constraints: x[i] = T[i] - e[i] + l[i]
+    # Basic constraints
     for i in Planes:
         model.Add(x[i] == int(T[i]) - e[i] + l[i])
 
-    # Constraint: z[i,j] + z[j,i] == 1 for all pairs i < j
     for i in Planes:
         for j in Planes:
             if i < j:
                 model.Add(z[(i, j)] + z[(j, i)] == 1)
+                model.Add(x[j] >= x[i] + int(S[i][j])).OnlyEnforceIf(z[(i, j)])
+                model.Add(x[i] >= x[j] + int(S[j][i])).OnlyEnforceIf(z[(j, i)])
 
-    # Fix z[i,j] = 1 for pairs in V or W (pairs where i definitely lands before j)
-    for i, j in V.union(W):
-        model.Add(z[(i, j)] == 1)
+    # Objective
+    model.Minimize(sum(int(c_early[i]) * e[i] + int(c_late[i]) * l[i] for i in Planes))
+    
+    # Standard solver settings (keep identical for both models)
+    solver = cp_model.CpSolver()
+    solver.parameters.max_time_in_seconds = 60
+    status = solver.Solve(model)
+    
+    obj = solver.ObjectiveValue() if status in [cp_model.OPTIMAL, cp_model.FEASIBLE] else None
+    return extract_cp_sat_metrics(status, solver, model, airland_instance, obj, solver.WallTime() * 1000)
 
-    # Add separation constraint for pairs in V: x[i] + S[i][j] <= x[j]
-    for i, j in V:
-        model.Add(x[i] + int(S[i][j]) <= x[j])
 
-    # Add separation constraints for pairs in U using big-M formulation
-    for i, j in U:
-        if i < j:
-            M = int(L[i] - E[j] + S[i][j])
-            model.Add(x[j] >= x[i] + int(S[i][j]) - M * (1 - z[(i, j)]))
-            M = int(L[j] - E[i] + S[j][i])
-            model.Add(x[i] >= x[j] + int(S[j][i]) - M * z[(i, j)])
+def ortools_cp_single_complex(airland_instance, strategy_name="DEFAULT"):
+    num_planes, freeze_time, E, T, L, c_early, c_late, S = load_data(airland_instance)
+    Planes = range(num_planes)
+    model = cp_model.CpModel()
 
-    # Objective function: minimize sum of c_early[i] * e[i] + c_late[i] * l[i]
-    objective_terms = []
+    # Variables
+    x = {i: model.NewIntVar(int(E[i]), int(L[i]), f"x_{i}") for i in Planes}
+    e = {i: model.NewIntVar(0, int(T[i] - E[i]) + 1, f"e_{i}") for i in Planes}
+    l = {i: model.NewIntVar(0, int(L[i] - T[i]) + 1, f"l_{i}") for i in Planes}
+    
+    # Position variables (key difference from SIMPLE)
+    pos = {i: model.NewIntVar(0, num_planes - 1, f"pos_{i}") for i in Planes}
+    
+    # GLOBAL CONSTRAINT
+    model.AddAllDifferent([pos[i] for i in Planes])
+    
+    # Constraints
     for i in Planes:
-        objective_terms.append(int(c_early[i]) * e[i])
-        objective_terms.append(int(c_late[i]) * l[i])
-
-    model.Minimize(sum(objective_terms))
-
+        model.Add(x[i] == int(T[i]) - e[i] + l[i])
+    
+    for i in Planes:
+        for j in Planes:
+            if i < j:
+                i_before_j = model.NewBoolVar(f"order_{i}_{j}")
+                model.Add(pos[i] < pos[j]).OnlyEnforceIf(i_before_j)
+                model.Add(pos[i] > pos[j]).OnlyEnforceIf(i_before_j.Not())
+                model.Add(x[j] >= x[i] + int(S[i][j])).OnlyEnforceIf(i_before_j)
+                model.Add(x[i] >= x[j] + int(S[j][i])).OnlyEnforceIf(i_before_j.Not())
+    
+    # Objective
+    model.Minimize(sum(int(c_early[i]) * e[i] + int(c_late[i]) * l[i] for i in Planes))
+    
+    # === APPLY SEARCH STRATEGY ===
+    _apply_search_strategy_complex(model, x, pos, E, T, L, c_early, c_late, Planes, strategy_name)
+    
     # Solve
     solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = 300
-    solver.parameters.log_search_progress = True
+    solver.parameters.max_time_in_seconds = 60
+    
+    # Handle random seed strategies
+    if strategy_name.startswith("RANDOM_SEED_"):
+        seed = int(strategy_name.split("_")[-1])
+        solver.parameters.random_seed = seed
     
     status = solver.Solve(model)
+    
+    obj = solver.ObjectiveValue() if status in [cp_model.OPTIMAL, cp_model.FEASIBLE] else None
+    metrics = extract_cp_sat_metrics(status, solver, model, airland_instance, obj, solver.WallTime() * 1000)
+    metrics["strategy"] = strategy_name
+    return metrics
 
-    if status in [cp_model.OPTIMAL, cp_model.FEASIBLE]:
-        # Calculate final objective value
-        objective_value = 0
+def _apply_search_strategy_complex(model, x, pos, E, T, L, c_early, c_late, Planes, strategy_name):
+    """
+    Apply search strategy for COMPLEX formulation.
+    
+    This function adds DecisionStrategy to the model based on the chosen strategy.
+    For COMPLEX, we can use strategies on position variables OR landing time variables.
+    """
+    if strategy_name == "DEFAULT":
+        return
+    
+    elif strategy_name == "EARLIEST_FIRST":
+        sorted_planes = sorted(Planes, key=lambda i: E[i])
+        x_vars = [x[i] for i in sorted_planes]
+        model.AddDecisionStrategy(
+            x_vars,
+            cp_model.CHOOSE_FIRST,
+            cp_model.SELECT_MIN_VALUE
+        )
+    
+    elif strategy_name == "LATEST_FIRST":
+        sorted_planes = sorted(Planes, key=lambda i: L[i], reverse=True)
+        x_vars = [x[i] for i in sorted_planes]
+        model.AddDecisionStrategy(
+            x_vars,
+            cp_model.CHOOSE_FIRST,
+            cp_model.SELECT_MAX_VALUE
+        )
+    
+    elif strategy_name == "SMALLEST_WINDOW":
+        sorted_planes = sorted(Planes, key=lambda i: L[i] - E[i])
+        x_vars = [x[i] for i in sorted_planes]
+        model.AddDecisionStrategy(
+            x_vars,
+            cp_model.CHOOSE_FIRST,
+            cp_model.SELECT_MIN_VALUE
+        )
+    
+    elif strategy_name == "HIGHEST_COST":
+        sorted_planes = sorted(Planes, key=lambda i: c_early[i] + c_late[i], reverse=True)
+        x_vars = [x[i] for i in sorted_planes]
+        model.AddDecisionStrategy(
+            x_vars,
+            cp_model.CHOOSE_FIRST,
+            cp_model.SELECT_MIN_VALUE
+        )
+    
+    elif strategy_name == "TARGET_TIME":
         for i in Planes:
-            e_val = solver.Value(e[i])
-            l_val = solver.Value(l[i])
-            objective_value += int(c_early[i]) * e_val + int(c_late[i]) * l_val
+            model.AddHint(x[i], int(T[i]))
         
-        return extract_cp_sat_metrics(status, solver, model, airland_instance, objective_value, solver.WallTime() * 1000)
+        model.AddDecisionStrategy(
+            [x[i] for i in Planes],
+            cp_model.CHOOSE_MIN_DOMAIN_SIZE,
+            cp_model.SELECT_MIN_VALUE
+        )
+    
+    elif strategy_name == "POSITION_FIRST":
+        # Unique to COMPLEX: decide positions before landing times
+        # This exploits the AddAllDifferent constraint
+        model.AddDecisionStrategy(
+            [pos[i] for i in Planes],
+            cp_model.CHOOSE_MIN_DOMAIN_SIZE,
+            cp_model.SELECT_MIN_VALUE
+        )
+        # Then decide landing times
+        model.AddDecisionStrategy(
+            [x[i] for i in Planes],
+            cp_model.CHOOSE_MIN_DOMAIN_SIZE,
+            cp_model.SELECT_MIN_VALUE
+        )
+    
+    elif strategy_name.startswith("RANDOM_SEED_"):
+        model.AddDecisionStrategy(
+            [x[i] for i in Planes],
+            cp_model.CHOOSE_FIRST,
+            cp_model.SELECT_MIN_VALUE
+        )
+    
     else:
-        return extract_cp_sat_metrics(status, solver, model, airland_instance, None, solver.WallTime() * 1000)
-
-# Run example
-res = cp_model_ortools("airland1")
-print(res)
+        raise ValueError(f"Unknown strategy: {strategy_name}")
+    
