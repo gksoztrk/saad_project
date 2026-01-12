@@ -1,21 +1,6 @@
 
-import importlib
+from helper_file import load_data
 from ortools.linear_solver import pywraplp
-
-def load_data(instance_name):
-    module_path = f"data_dat.{instance_name}"
-    data = importlib.import_module(module_path)
-
-    return (
-        data.num_planes,
-        data.freeze_time,
-        data.E,
-        data.T,
-        data.L,
-        data.c_early,
-        data.c_late,
-        data.S
-    )
 
 def ortools_mip_single_model(airland_instance):
     # Load data
