@@ -129,7 +129,7 @@ def ortools_cp_single_complex(airland_instance, strategy_name="DEFAULT"):
     
     # Solve
     solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = 20
+    solver.parameters.max_time_in_seconds = 60
     
     # Handle random seed strategies
     if strategy_name.startswith("RANDOM_SEED_"):

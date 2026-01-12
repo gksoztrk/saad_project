@@ -253,7 +253,7 @@ def run_search_strategy_comparison_only(instances, output_file="results/search_s
 
 if __name__ == "__main__":
     # Define which instances you want to run
-    test_instances = [f"airland{i}" for i in range(3, 9)]
+    test_instances = [f"airland{i}" for i in range(9, 13)]
     #test_instances = ["airland1"]
     
     # OPTION 1: Run all models, but test all strategies for CP complex

@@ -113,7 +113,7 @@ def ortools_mip_multiple_model(airland_instance, number_runways, divide_s = Fals
         solver.Add(x[j] >= x[i] + S[i][j]*r[i, j] + s[i][j]*(1-r[i, j]) - M * (1 - z[i, j]))
 
     # Solve
-    solver.SetTimeLimit(100000)  # 60 seconds in milliseconds
+    solver.SetTimeLimit(60_000)
     status = solver.Solve()
 
     if status == pywraplp.Solver.OPTIMAL or status == pywraplp.Solver.FEASIBLE:
