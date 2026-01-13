@@ -2,9 +2,9 @@ from ortools.sat.python import cp_model
 from helper_file import *
 
 def ortools_cp_multiple_model(airland_instance, number_runways, divide_s = False):
-    num_planes, _, E, T, L, c_early, c_late, S = load_data(airland_instance)
+    num_planes, freeze_time, E, T, L, c_early, c_late, S= load_data(airland_instance)
     Planes = range(num_planes)
-    Runways = range(number_runways)  
+    Runways = range(number_runways)  # Assuming 3 runways
 
     if divide_s:
         s = []
@@ -15,7 +15,7 @@ def ortools_cp_multiple_model(airland_instance, number_runways, divide_s = False
             s.append(carry)
     else:
         s = [[0] * num_planes for _ in range(num_planes)]
-    
+
     # Create sets U, V, W
     U = set()  # Uncertain pairs (overlap in time windows)
     V = set()  # Pairs where i definitely before j, but separation constraint needed
@@ -74,23 +74,30 @@ def ortools_cp_multiple_model(airland_instance, number_runways, divide_s = False
     for i, j in V.union(W):
         model.Add(z[(i, j)] == 1)
 
-    # Add separation constraint for pairs in V
-    for i, j in V:
-        model.Add(x[i] + int(S[i][j]) <= x[j])
+    # We process U and V together because they both need runway-dependent separation.
+    # U determines order dynamically; V has fixed order (z=1), but still needs runway logic.
+    for i, j in U.union(V):
+        
+        # Define the separations for this pair
+        sep_same = int(S[i][j])
+        sep_diff = int(s[i][j])
 
-    # Add separation constraints for pairs in U (different or same runway)
-    for i, j in U:
-        if i < j:
-            # If different runway: use S[i][j], if same runway: use s[i][j]
-            # x[j] >= x[i] + S[i][j]*r[i,j] + s[i][j]*(1-r[i,j]) - M*(1-z[i,j])
-            M = int(L[i] - E[j] + max(S[i][j], s[i][j]))
-            separation_forward = int(S[i][j]) * r[(i, j)] + int(s[i][j]) * (1 - r[(i, j)])
-            model.Add(x[j] >= x[i] + separation_forward - M * (1 - z[(i, j)]))
+        # Constraint 1: If i lands before j...
+        # Logic: (i before j) AND (Same Runway) => x[j] >= x[i] + S
+        model.Add(x[j] >= x[i] + sep_same).OnlyEnforceIf([z[(i, j)], r[(i, j)]])
+        
+        # Logic: (i before j) AND (Diff Runway) => x[j] >= x[i] + s
+        model.Add(x[j] >= x[i] + sep_diff).OnlyEnforceIf([z[(i, j)], r[(i, j)].Not()])
+
+        # Constraint 2: If j lands before i... (Only needed for U, but harmless for V as z[j,i] will be 0)
+        if (i, j) in U:
+            sep_same_rev = int(S[j][i])
+            sep_diff_rev = int(s[j][i])
             
-            # x[i] >= x[j] + S[j][i]*r[j,i] + s[j][i]*(1-r[j,i]) - M*(1-z[j,i])
-            M = int(L[j] - E[i] + max(S[j][i], s[j][i]))
-            separation_backward = int(S[j][i]) * r[(j, i)] + int(s[j][i]) * (1 - r[(j, i)])
-            model.Add(x[i] >= x[j] + separation_backward - M * (1 - z[(j, i)]))
+            model.Add(x[i] >= x[j] + sep_same_rev).OnlyEnforceIf([z[(j, i)], r[(j, i)]])
+            model.Add(x[i] >= x[j] + sep_diff_rev).OnlyEnforceIf([z[(j, i)], r[(j, i)].Not()])
+
+            
 
     # r[i,j] >= y[i,k] + y[j,k] - 1 for all runways k
     for i in Planes:
@@ -115,13 +122,7 @@ def ortools_cp_multiple_model(airland_instance, number_runways, divide_s = False
     status = solver.Solve(model)
 
     if status in [cp_model.OPTIMAL, cp_model.FEASIBLE]:
-        # Calculate final objective value
-        objective_value = 0
-        for i in Planes:
-            e_val = solver.Value(e[i])
-            l_val = solver.Value(l[i])
-            objective_value += int(c_early[i]) * e_val + int(c_late[i]) * l_val
-        
+        objective_value = solver.ObjectiveValue()
         return extract_cp_sat_metrics(status, solver, model, airland_instance, objective_value, solver.WallTime() * 1000)
     else:
         return extract_cp_sat_metrics(status, solver, model, airland_instance, None, solver.WallTime() * 1000)

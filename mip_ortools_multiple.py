@@ -82,9 +82,19 @@ def ortools_mip_multiple_model(airland_instance, number_runways, divide_s = Fals
     for i, j in V.union(W):
         solver.Add(z[i, j] == 1)
 
+    ######### OLD WRONG CODE#######
     # Add separation constraint for pairs in V
+    #for i, j in V:
+    #    solver.Add(x[i] + S[i][j] <= x[j])
+    ################################
+
+    # Correct handling for V: Order is fixed, but separation depends on Runway (r)
     for i, j in V:
-        solver.Add(x[i] + S[i][j] <= x[j])
+        # Logic: x[j] >= x[i] + (S if same runway, else s)
+        # Linearized: x[j] >= x[i] + S*r + s*(1-r)
+        sep_same = S[i][j]
+        sep_diff = s[i][j]
+        solver.Add(x[j] >= x[i] + sep_same * r[i, j] + sep_diff * (1 - r[i, j]))
 
     for i, j in U:
         if i < j:
