@@ -22,7 +22,7 @@ The code for the models is organized in the following files:
 - cp_ortools.py - code for CP single runway simple and complex models
 - cp_ortools_multiple.py - code for CP multiple runway model
 - data_transformation.py - to transform the .txt data to .py
-- run_experiments.py - to run the algorithms consequatively on different instances
+- run_experiments.py - to run the algorithms consecutively on different instances
 - helper_file.py - for better outputs
   
 Results for all the runs can be found in the "results" folder as csv.
