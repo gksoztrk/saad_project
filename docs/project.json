@@ -1,0 +1,21 @@
+{
+  "title": "Aircraft Landing Problem: MIP vs Constraint Programming",
+  "tagline": "Scheduling aircraft landings on one or more runways, comparing Mixed-Integer Programming with Constraint Programming.",
+  "year": 2026,
+  "context": "University course (Analytical Decision Support Systems)",
+  "team": [
+    { "name": "Alexandre Costa", "role": "" },
+    { "name": "Leonor Couto", "role": "" },
+    { "name": "gksoztrk", "role": "" }
+  ],
+  "myRole": "",
+  "tags": ["optimization", "scheduling", "operations-research", "python"],
+  "tech": ["Python", "OR-Tools", "SCIP", "CP-SAT"],
+  "highlights": [
+    "MIP and CP models for single and multiple runways",
+    "Benchmarked on 13 OR-Library instances with 10 to 500 planes",
+    "Compared 7 CP search strategies"
+  ],
+  "media": { "hero": "", "thumbnail": "", "screenshots": [], "clips": [] },
+  "links": { "repo": "https://github.com/gksoztrk/saad_project", "video": "", "demo": "", "report": "" }
+}
